@@ -50,21 +50,23 @@ jobs:
 
       - name: Bundle ZIP and compute SHA-256 checksums
         run: |
-          BOOT_IMG="$(find release-in -maxdepth 3 -type f -name 'boot-8gb.img' | head -n 1)"
+          BOOT_IMG="$(find release-in -maxdepth 3 -type f -name 'boot-*.img' | head -n 1)"
           if [ -z "$BOOT_IMG" ] || [ ! -s "$BOOT_IMG" ]; then
-            echo "::error::boot-8gb.img not found in artifact $ARTIFACT_NAME"
+            echo "::error::boot-*.img not found in artifact $ARTIFACT_NAME"
             exit 1
           fi
-          cp -v "$BOOT_IMG" release-out/boot-8gb.img
-          (cd release-in && zip -r -9 "../release-out/$ZIP_NAME" .)
-          (cd release-out && sha256sum boot-8gb.img "$ZIP_NAME" > SHA256SUMS.txt)
+          BOOT_BASE="$(basename "$BOOT_IMG")"
+          cp -v "$BOOT_IMG" "release-out/$BOOT_BASE"
+          (cd release-in && zip -r -1 "../release-out/$ZIP_NAME" .)
+          (cd release-out && sha256sum "$BOOT_BASE" "$ZIP_NAME" > SHA256SUMS.txt)
           ls -lh release-out
           cat release-out/SHA256SUMS.txt
 
       - name: Upload release assets and publish
         run: |
+          BOOT_FILE="$(find release-out -maxdepth 1 -type f -name 'boot-*.img' | head -n 1)"
           gh release upload "$TAG" \
-            release-out/boot-8gb.img \
+            "$BOOT_FILE" \
             "release-out/$ZIP_NAME" \
             release-out/SHA256SUMS.txt \
             -R "$GITHUB_REPOSITORY" \
